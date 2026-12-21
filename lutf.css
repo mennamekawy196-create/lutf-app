@@ -462,6 +462,11 @@ body.dark-mode .dhikr-count-circle.done{
 .tasbeeh-controls button{width:58px;height:58px;border:1px solid var(--line);border-radius:50%;background:var(--surface);display:grid;place-items:center;color:var(--green)}
 .tasbeeh-controls button span{font-size:20px;line-height:1}.tasbeeh-controls button small{font-size:9px}
 .tasbeeh-total{font-size:11px;color:var(--muted);margin:0}
+.dhikr-complete{min-height:320px;display:flex;flex-direction:column;justify-content:space-between;text-align:center}
+.dhikr-complete>div:last-child{padding:24px}
+.dhikr-complete h2{font:700 26px var(--serif);color:var(--green)}
+.dhikr-complete p{color:var(--muted)}
+.complete-mark{width:64px;height:64px;border-radius:50%;display:grid;place-items:center;margin:0 auto 12px;background:var(--green-soft);color:var(--green);font-size:30px}
 
 /* Fixed bottom navigation for all layouts */
 .mobile-nav{

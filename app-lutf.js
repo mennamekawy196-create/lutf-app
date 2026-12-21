@@ -347,19 +347,39 @@
   function openDhikrCategory(category){
     selectedCategory=category;
     dhikrReaderIndex=0;
-    dhikrReaderCount=0;
+    dhikrReaderCount=state.dhikrCounts[dhikrReaderKey()]||0;
     renderDhikrReaderOne();
+  }
+  function dhikrReaderKey(){
+    return `${today()}-${selectedCategory}-${dhikrReaderIndex}`;
+  }
+  function dhikrTarget(source){
+    const arabic=(source.match(/[٠-٩]+/)||[])[0];
+    const latin=(source.match(/\d+/)||[])[0];
+    if(arabic)return Number(arabic.replace(/[٠-٩]/g,d=>"٠١٢٣٤٥٦٧٨٩".indexOf(d)));
+    if(latin)return Number(latin);
+    return 1;
+  }
+  function triggerVibrate(isComplete=false){
+    if(typeof navigator!=="undefined"&&typeof navigator.vibrate==="function"){
+      navigator.vibrate(isComplete?[60,40,80]:35);
+    }
   }
   function renderDhikrReaderOne(){
     const reader=$("#dhikr-reader");
     if(!reader)return;
     const items=ADHKAR[selectedCategory]||[];
+    if(dhikrReaderIndex>=items.length){
+      reader.innerHTML=`<div class="dhikr-reader-shell dhikr-complete"><div class="dhikr-reader-header"><button id="close-dhikr-reader">×</button><strong>${selectedCategory}</strong><span>اكتمل الورد</span></div><div class="dhikr-progress"><i style="width:100%"></i></div><div><span class="complete-mark">✓</span><h2>تقبّل الله منكِ</h2><p>أتممتِ أذكار هذا القسم.</p><button class="btn" id="close-completed-dhikr">إنهاء</button></div></div>`;
+      reader.scrollIntoView({behavior:"smooth",block:"start"});
+      return;
+    }
     if(!items.length)return;
     const [text,source]=items[dhikrReaderIndex];
-    const arabic=(source.match(/[٠-٩]+/)||[])[0];
-    const latin=(source.match(/\d+/)||[])[0];
-    const target=arabic?Number(arabic.replace(/[٠-٩]/g,d=>"٠١٢٣٤٥٦٧٨٩".indexOf(d))):latin?Number(latin):1;
-    reader.innerHTML=`<div class="dhikr-reader-shell"><div class="dhikr-reader-header"><button id="close-dhikr-reader">×</button><strong>${selectedCategory}</strong><span>${dhikrReaderIndex+1} من ${items.length}</span></div><div class="dhikr-progress"><i style="width:${((dhikrReaderIndex+1)/items.length)*100}%"></i></div><article class="dhikr-reader-card"><button class="dhikr-favorite" id="favorite-dhikr" aria-label="إضافة للمفضلة">♡</button><p>${text}</p><small>${source}</small></article><div class="dhikr-reader-controls"><button id="previous-dhikr" ${dhikrReaderIndex===0?"disabled":""}>‹</button><button class="dhikr-big-count" id="dhikr-reader-count" data-target="${target}"><span id="dhikr-reader-number">${dhikrReaderCount} / ${target}</span><small>انقر للعد</small></button><button id="next-dhikr" ${dhikrReaderIndex===items.length-1?"disabled":""}>›</button></div></div>`;
+    const target=dhikrTarget(source);
+    dhikrReaderCount=state.dhikrCounts[dhikrReaderKey()]||0;
+    const done=dhikrReaderCount>=target;
+    reader.innerHTML=`<div class="dhikr-reader-shell"><div class="dhikr-reader-header"><button id="close-dhikr-reader">×</button><strong>${selectedCategory}</strong><span>الذكر ${dhikrReaderIndex+1} من ${items.length}</span></div><div class="dhikr-progress"><i style="width:${((dhikrReaderIndex+(done?1:0))/items.length)*100}%"></i></div><article class="dhikr-reader-card"><button class="dhikr-favorite" id="favorite-dhikr" aria-label="إضافة للمفضلة">♡</button><p>${text}</p><small>${source}</small></article><div class="dhikr-reader-controls"><button id="previous-dhikr" ${dhikrReaderIndex===0?"disabled":""}>‹</button><button class="dhikr-big-count ${done?"done":""}" id="dhikr-reader-count" data-target="${target}" ${done?"disabled":""}><span id="dhikr-reader-number">${Math.min(dhikrReaderCount,target)} / ${target}</span><small>${done?"تمّ":"انقر للعد"}</small></button><button id="next-dhikr" ${dhikrReaderIndex===items.length-1?"disabled":""}>›</button></div></div>`;
     reader.scrollIntoView({behavior:"smooth",block:"start"});
   }
   function renderBeads(){
@@ -573,10 +593,31 @@
       if(quranTab){$$(".quran-tabs [data-quran-tab]").forEach(b=>b.classList.toggle("active",b===quranTab));$("#quran-list-title").textContent=quranTab.textContent==="السور"?"فهرس السور":quranTab.textContent==="الأجزاء"?"اختيار الجزء":"اختيار الحزب";return;}
       const openDhikr=event.target.closest("[data-open-dhikr-category]");
       if(openDhikr){openDhikrCategory(openDhikr.dataset.openDhikrCategory);return;}
-      if(event.target.closest("#close-dhikr-reader")){$("#dhikr-reader").innerHTML="";return;}
-      if(event.target.closest("#previous-dhikr")){const items=ADHKAR[selectedCategory]||[];if(dhikrReaderIndex>0){dhikrReaderIndex--;dhikrReaderCount=0;renderDhikrReaderOne();}return;}
-      if(event.target.closest("#next-dhikr")){const items=ADHKAR[selectedCategory]||[];if(dhikrReaderIndex<items.length-1){dhikrReaderIndex++;dhikrReaderCount=0;renderDhikrReaderOne();}return;}
-      if(event.target.closest("#dhikr-reader-count")){const button=event.target.closest("#dhikr-reader-count");const target=Number(button.dataset.target||1);dhikrReaderCount=dhikrReaderCount>=target?0:dhikrReaderCount+1;$("#dhikr-reader-number").textContent=`${dhikrReaderCount} / ${target}`;button.classList.toggle("done",dhikrReaderCount>=target);return;}
+      if(event.target.closest("#close-dhikr-reader")||event.target.closest("#close-completed-dhikr")){$("#dhikr-reader").innerHTML="";return;}
+      if(event.target.closest("#previous-dhikr")){if(dhikrReaderIndex>0){dhikrReaderIndex--;dhikrReaderCount=state.dhikrCounts[dhikrReaderKey()]||0;renderDhikrReaderOne();}return;}
+      if(event.target.closest("#next-dhikr")){const items=ADHKAR[selectedCategory]||[];if(dhikrReaderIndex<items.length-1){dhikrReaderIndex++;dhikrReaderCount=state.dhikrCounts[dhikrReaderKey()]||0;renderDhikrReaderOne();}return;}
+      if(event.target.closest("#dhikr-reader-count")){
+        const button=event.target.closest("#dhikr-reader-count");
+        if(button.disabled)return;
+        const target=Number(button.dataset.target||1);
+        dhikrReaderCount=Math.min(dhikrReaderCount+1,target);
+        state.dhikrCounts[dhikrReaderKey()]=dhikrReaderCount;
+        persist();
+        const done=dhikrReaderCount>=target;
+        triggerVibrate(done);
+        $("#dhikr-reader-number").textContent=`${dhikrReaderCount} / ${target}`;
+        if(done){
+          button.disabled=true;
+          button.classList.add("done");
+          button.querySelector("small").textContent="تمّ";
+          setTimeout(()=>{
+            dhikrReaderIndex++;
+            dhikrReaderCount=state.dhikrCounts[dhikrReaderKey()]||0;
+            renderDhikrReaderOne();
+          },250);
+        }
+        return;
+      }
       if(event.target.closest("#favorite-dhikr")){
         const text=$("#dhikr-reader .dhikr-reader-card p")?.textContent;
         if(text)saveBookmark(text,selectedCategory);

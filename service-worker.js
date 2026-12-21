@@ -1,9 +1,9 @@
-const CACHE_NAME = "lutf-shell-v6";
+const CACHE_NAME = "lutf-shell-v8";
 const APP_SHELL = [
   "./",
   "./index.html",
-  "./lutf.css?v=10",
-  "./app-lutf.js?v=10",
+  "./lutf.css?v=12",
+  "./app-lutf.js?v=12",
   "./manifest.webmanifest",
   "./lutf-icon.svg",
   "./lutf-icon-180.png",
