@@ -1,9 +1,9 @@
-const CACHE_NAME = "lutf-shell-v4";
+const CACHE_NAME = "lutf-shell-v6";
 const APP_SHELL = [
   "./",
   "./index.html",
-  "./lutf.css?v=8",
-  "./app-lutf.js?v=8",
+  "./lutf.css?v=10",
+  "./app-lutf.js?v=10",
   "./manifest.webmanifest",
   "./lutf-icon.svg",
   "./lutf-icon-180.png",
@@ -45,7 +45,7 @@ self.addEventListener("fetch", event => {
   }
 
   event.respondWith(
-    caches.match(request, {ignoreSearch:true}).then(cached => {
+    caches.match(request, {ignoreSearch:false}).then(cached => {
       const update = fetch(request).then(response => {
         if (response.ok) caches.open(CACHE_NAME).then(cache => cache.put(request, response.clone()));
         return response;
